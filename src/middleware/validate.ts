@@ -14,13 +14,14 @@ export function validate(schemas: ValidationSchemas) {
         req.body = schemas.body.parse(req.body);
       }
       if (schemas.query) {
-        const parsedQuery = schemas.query.parse(req.query) as Record<string, unknown>;
-        // Express 5 defines req.query as a read-only getter, so mutate in place instead of reassigning.
-        const currentQuery = req.query as Record<string, unknown>;
-        for (const key of Object.keys(currentQuery)) {
-          delete currentQuery[key];
-        }
-        Object.assign(currentQuery, parsedQuery);
+        const parsedQuery = schemas.query.parse(req.query);
+        // Express 5 defines req.query as a getter; redefine it as a writable value property.
+        Object.defineProperty(req, 'query', {
+          value: parsedQuery,
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        });
       }
       if (schemas.params) {
         req.params = schemas.params.parse(req.params) as Request['params'];
