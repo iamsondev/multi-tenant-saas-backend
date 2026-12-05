@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum Role {
+  SUPER_ADMIN
+  TENANT_ADMIN
+  TENANT_USER
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+// ============================================================================
+// GLOBAL MODELS (no tenantId)
+// ============================================================================
+
+// GLOBAL: Subscription plans available across the platform.
+model Plan {
+  id         String   @id @default(uuid())
+  name       String   @unique
+  priceCents Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  features PlanFeature[]
+  tenants  Tenant[]
+
+  @@map("plans")
+}
+
+// GLOBAL: Platform-wide feature flags that can be toggled per plan.
+model Feature {
+  id        String   @id @default(uuid())
+  key       String   @unique // e.g. "projects", "tasks", "analytics", "export"
+  name      String
+  createdAt DateTime @default(now())
+
+  plans PlanFeature[]
+
+  @@map("features")
+}
+
+// GLOBAL: Join table mapping which features are enabled for each plan.
+model PlanFeature {
+  planId    String
+  featureId String
+  enabled   Boolean @default(true)
+
+  // Cascade: a join row is meaningless without either the plan or the feature.
+  plan    Plan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  feature Feature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@id([planId, featureId])
+  @@index([featureId])
+  @@map("plan_features")
+}
+
+// GLOBAL: Represents an organization/workspace subscribing to a plan.
+model Tenant {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  planId    String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Restrict: a plan currently in use by a tenant must not be deletable.
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  users    User[]
+  projects Project[]
+  tasks    Task[]
+
+  @@index([planId])
+  @@map("tenants")
+}
+
+// ============================================================================
+// TENANT-SCOPED MODELS
+// ============================================================================
+
+// TENANT-SCOPED: Application users belonging to a tenant (or global SUPER_ADMIN when tenantId is null).
+model User {
+  id           String   @id @default(uuid())
+  tenantId     String? // Null only for SUPER_ADMIN
+  email        String
+  passwordHash String
+  name         String
+  role         Role     @default(TENANT_USER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Cascade: deleting a tenant removes all of its tenant-scoped users.
+  tenant          Tenant?   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdProjects Project[] @relation("ProjectCreator")
+  assignedTasks   Task[]    @relation("TaskAssignee")
+
+  // Allows the same email in different tenants.
+  // Note: Postgres treats NULLs as distinct, so email uniqueness among SUPER_ADMIN users (tenantId = null) must be enforced in application logic.
+  @@unique([tenantId, email])
+  // Target of composite foreign keys from Project (createdBy). Exists only to let the database enforce same-tenant references.
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@map("users")
+}
+
+// TENANT-SCOPED: Projects owned by a tenant and created by a user.
+model Project {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Cascade: deleting a tenant removes all of its projects.
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // Restrict: prevent deleting a user who has created projects without reassigning/cleaning up first.
+  // The database now guarantees the creator belongs to the same tenant as the project.
+  createdBy User   @relation("ProjectCreator", fields: [createdById, tenantId], references: [id, tenantId], onDelete: Restrict)
+  tasks     Task[]
+
+  // Exists only as the target of Task's composite foreign key.
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@index([createdById])
+  @@index([tenantId, createdById])
+  @@map("projects")
+}
+
+// TENANT-SCOPED: Tasks belonging to a project within the same tenant.
+model Task {
+  id         String     @id @default(uuid())
+  tenantId   String
+  projectId  String
+  title      String
+  status     TaskStatus @default(TODO)
+  assigneeId String?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  // Cascade: deleting a tenant removes all of its tasks.
+  tenant   Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // Cascade: deleting a project removes its tasks.
+  // Composite FK guarantees a task's tenant always equals its project's tenant, so cross-tenant linking is impossible even if application code has a bug.
+  project  Project @relation(fields: [projectId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  // SetNull: if an assignee is deleted, keep the task and unassign it.
+  // Same-tenant membership of the assignee is enforced in the service layer. A composite FK cannot be used here because onDelete SetNull would try to null the required tenantId column.
+  assignee User?   @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, projectId])
+  @@index([tenantId, status])
+  @@index([assigneeId])
+  @@map("tasks")
+}
