@@ -6,8 +6,8 @@ A production-oriented, multi-tenant SaaS backend built with Node.js, TypeScript,
 
 | Resource | URL |
 |---|---|
-| Backend API Base URL | `<<FILL: live backend URL>>` |
-| Swagger / OpenAPI Docs | `<<FILL: live backend URL>>/api/docs` |
+| Backend API Base URL | https://multi-tenant-saas-backend-26s6.onrender.com |
+| Swagger / OpenAPI Docs | https://multi-tenant-saas-backend-26s6.onrender.com/api/docs |
 | Frontend Live URL | `<<FILL: live frontend URL>>` |
 | Frontend Repository | `<<FILL: frontend repo URL>>` |
 
