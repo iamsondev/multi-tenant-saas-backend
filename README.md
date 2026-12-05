@@ -8,7 +8,7 @@ A production-oriented, multi-tenant SaaS backend built with Node.js, TypeScript,
 |---|---|
 | Backend API Base URL | https://multi-tenant-saas-backend-26s6.onrender.com |
 | Swagger / OpenAPI Docs | https://multi-tenant-saas-backend-26s6.onrender.com/api/docs |
-| Frontend Live URL | `<<FILL: live frontend URL>>` |
+| Frontend Live URL | https://multi-tenant-saas-frontend-one.vercel.app |
 | Frontend Repository | `<<FILL: frontend repo URL>>` |
 
 ## 2. Tech Stack
