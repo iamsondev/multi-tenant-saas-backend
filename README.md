@@ -9,7 +9,7 @@ A production-oriented, multi-tenant SaaS backend built with Node.js, TypeScript,
 | Backend API Base URL | https://multi-tenant-saas-backend-26s6.onrender.com |
 | Swagger / OpenAPI Docs | https://multi-tenant-saas-backend-26s6.onrender.com/api/docs |
 | Frontend Live URL | https://multi-tenant-saas-frontend-one.vercel.app |
-| Frontend Repository | `<<FILL: frontend repo URL>>` |
+| Frontend Repository | https://github.com/iamsondev/multi-tenant-saas-frontend |
 
 ## 2. Tech Stack
 
@@ -278,11 +278,11 @@ Open Swagger UI at `http://localhost:3000/api/docs`.
 
 | Role | Email | Tenant Slug | Plan | Password |
 |---|---|---|---|---|
-| `SUPER_ADMIN` | `superadmin@platform.test` | `—` | `—` | `<<FILL: superadmin password>>` |
-| `TENANT_ADMIN` | `admin@acme.test` | `acme` | Basic | `<<FILL: acme password>>` |
-| `TENANT_USER` | `user@acme.test` | `acme` | Basic | `<<FILL: acme password>>` |
-| `TENANT_ADMIN` | `admin@globex.test` | `globex` | Pro | `<<FILL: globex password>>` |
-| `TENANT_USER` | `user@globex.test` | `globex` | Pro | `<<FILL: globex password>>` |
+| `SUPER_ADMIN` | `superadmin@platform.test` | `—` | `—` | `Admin@123` |
+| `TENANT_ADMIN` | `admin@acme.test` | `acme` | Basic | `Acme@123` |
+| `TENANT_USER` | `user@acme.test` | `acme` | Basic | `Acme@123` |
+| `TENANT_ADMIN` | `admin@globex.test` | `globex` | Pro | `Globex@123` |
+| `TENANT_USER` | `user@globex.test` | `globex` | Pro | `Globex@123` |
 
 **Seeded Plan Features:**
 - **Basic:** `projects` (ON), `tasks` (ON), `analytics` (OFF), `export` (OFF)
